@@ -9,7 +9,6 @@ PROCESSED = Path(__file__).parent / "data/processed"
 RAW       = Path(__file__).parent / "data/raw"
 
 
-# ── helpers ────────────────────────────────────────────────────────────────────
 
 def load_csv(path: Path) -> pd.DataFrame:
     try:
@@ -28,25 +27,21 @@ def save(df: pd.DataFrame, filename: str):
     df.to_csv(path, index=False)
     print(f"  ✅  Saved → data/processed/{filename}  ({len(df)} rows)")
 
-
-# ── 2.1  Merging ───────────────────────────────────────────────────────────────
-
 def build_full_data():
     customers = load_csv(PROCESSED / "customers_clean.csv")
     orders    = load_csv(PROCESSED / "orders_clean.csv")
     products  = load_csv(RAW / "products.csv")
 
-    # Left-join orders onto customers
+
     orders_with_customers = orders.merge(
         customers, on="customer_id", how="left"
     )
 
-    # Left-join products onto the merged frame
     full_data = orders_with_customers.merge(
         products, left_on="product", right_on="product_name", how="left"
     )
 
-    # Report unmatched rows
+  
     no_customer = full_data["name"].isna().sum()
     no_product  = full_data["product_name"].isna().sum()
     print(f"\n  Orders with no matching customer : {no_customer}")
@@ -55,7 +50,6 @@ def build_full_data():
     return full_data
 
 
-# ── 2.2  Analysis ──────────────────────────────────────────────────────────────
 
 def monthly_revenue(full_data: pd.DataFrame):
     """Total completed revenue grouped by YYYY-MM."""
@@ -84,7 +78,6 @@ def top_customers(full_data: pd.DataFrame):
         .nlargest(10, "total_spend")
     )
 
-    # Churn flag: no completed order in the last 90 days
     latest_date = completed["order_date"].max()
     cutoff      = latest_date - pd.Timedelta(days=90)
     active_ids  = set(
@@ -130,8 +123,6 @@ def regional_analysis(full_data: pd.DataFrame):
     save(df, "regional_analysis.csv")
     return df
 
-
-# ── main ───────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     print("\n📊  Starting analysis...\n")

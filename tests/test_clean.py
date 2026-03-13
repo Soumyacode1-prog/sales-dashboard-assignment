@@ -7,13 +7,12 @@ import pandas as pd
 import sys
 from pathlib import Path
 
-# Make sure the project root is on the path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from clean_data import parse_date, clean_customers, clean_orders, STATUS_MAP, VALID_STATUSES
 
 
-# ── Test 1: Email validation logic ────────────────────────────────────────────
 
 def test_email_validation():
     """Emails must have both '@' and '.' to be valid."""
@@ -35,7 +34,6 @@ def test_email_validation():
     assert df.loc[3, "is_valid_email"] == False, "Email with no '.' should fail"
 
 
-# ── Test 2: Status normalisation ─────────────────────────────────────────────
 
 def test_status_normalization():
     """Variants like 'done' and 'canceled' must map to the controlled vocabulary."""
@@ -55,7 +53,6 @@ def test_status_normalization():
     assert normalised[5] == "pending",    "Unknown value → 'pending'"
 
 
-# ── Test 3: Multi-format date parsing ────────────────────────────────────────
 
 def test_date_parsing():
     """parse_date() must handle three formats and return NaT for garbage."""
@@ -66,7 +63,6 @@ def test_date_parsing():
     assert pd.isna(parse_date(None)),                               "None → NaT"
 
 
-# ── Test 4: Duplicate removal keeps latest signup ─────────────────────────────
 
 def test_duplicate_removal_keeps_latest():
     """When customer_id is duplicated, we keep the row with the latest signup_date."""
@@ -81,7 +77,6 @@ def test_duplicate_removal_keeps_latest():
     assert df.loc[df["customer_id"] == 1, "name"].values[0] == "Alice New"
 
 
-# ── Test 5: Missing amount filled with per-product median ─────────────────────
 
 def test_missing_amount_filled_with_median():
     """Null amounts must be filled with the median for that product."""
@@ -92,7 +87,7 @@ def test_missing_amount_filled_with_median():
     df["amount"] = df.groupby("product")["amount"].transform(
         lambda x: x.fillna(x.median())
     )
-    # Median of [100, 200] = 150
+   
     assert df.loc[2, "amount"] == 150.0, "Laptop median should be 150"
-    # Phone has no non-null values → stays NaN
+  
     assert pd.isna(df.loc[3, "amount"]), "Phone with all-null stays NaN"

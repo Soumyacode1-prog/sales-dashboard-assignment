@@ -148,7 +148,7 @@
 </header>
 
 <main>
-  <!-- Revenue Trend -->
+
   <div class="card wide" id="revenue-card">
     <h2>📈 Monthly Revenue Trend</h2>
     <div class="table-controls">
@@ -172,7 +172,7 @@
     <div class="chart-wrap" style="display:none"><canvas id="revenueChart"></canvas></div>
   </div>
 
-  <!-- Top Customers -->
+
   <div class="card wide" id="customers-card">
     <h2>🏆 Top 10 Customers</h2>
     <div class="table-controls">
@@ -183,7 +183,7 @@
     <div class="table-wrap" id="customers-table" style="display:none"></div>
   </div>
 
-  <!-- Category Breakdown -->
+
   <div class="card">
     <h2>🗂️ Category Breakdown</h2>
     <div id="category-state" class="state"><div class="spinner"></div> Loading…</div>
@@ -217,7 +217,7 @@ function showEl(el) { el.style.display = ""; }
 Chart.defaults.color = "#94a3b8";
 Chart.defaults.borderColor = "#2d3148";
 
-// ── Revenue Chart ─────────────────────────────────────────────────────────────
+
 let revenueRaw = [];
 let revenueChart;
 
@@ -227,7 +227,6 @@ async function loadRevenue() {
     if (!res.ok) throw new Error(await res.text());
     revenueRaw = await res.json();
 
-    // Populate dropdowns with actual months from data
     const months = revenueRaw.map(d => d.order_year_month).sort();
     ['date-from', 'date-to'].forEach(id => {
       const sel = document.getElementById(id);
@@ -296,7 +295,6 @@ function clearDateFilter() {
   renderRevenueChart(revenueRaw);
 }
 
-// ── Top Customers Table ───────────────────────────────────────────────────────
 let customersRaw = [];
 let sortCol = "total_spend", sortAsc = false;
 
@@ -362,7 +360,8 @@ function filterTable() {
   renderCustomersTable(filtered);
 }
 
-// ── Category Chart ────────────────────────────────────────────────────────────
+
+
 async function loadCategories() {
   try {
     const res  = await fetch(`${API}/api/categories`);
@@ -400,7 +399,7 @@ async function loadCategories() {
   }
 }
 
-// ── Region Cards ──────────────────────────────────────────────────────────────
+
 async function loadRegions() {
   try {
     const res  = await fetch(`${API}/api/regions`);
@@ -427,7 +426,7 @@ async function loadRegions() {
   }
 }
 
-// ── bootstrap ─────────────────────────────────────────────────────────────────
+
 document.getElementById("last-updated").textContent =
   "Last updated: " + new Date().toLocaleTimeString();
 

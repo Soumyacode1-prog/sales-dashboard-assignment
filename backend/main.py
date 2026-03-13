@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Sales Dashboard API")
 
-# Allow frontend (on any port) to call this API
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -17,7 +17,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Path to processed CSVs — one level up from this file
+
 DATA = Path(__file__).parent.parent / "data/processed"
 
 
@@ -31,13 +31,12 @@ def read_csv_or_404(filename: str) -> list[dict]:
         )
     try:
         df = pd.read_csv(path)
-        # Replace NaN with None so JSON serialises cleanly
+
         return df.where(pd.notnull(df), None).to_dict(orient="records")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ── endpoints ──────────────────────────────────────────────────────────────────
 
 @app.get("/health")
 def health():
