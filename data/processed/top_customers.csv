@@ -1,0 +1,11 @@
+customer_id,name,region,total_spend,churned
+32.0,Customer 32,East,3799.5699999999997,True
+34.0,Customer 34,South,3656.35,False
+71.0,Customer 71,East,2988.41,False
+75.0,Customer 75,Unknown,2886.85,False
+1.0,Customer 1,North,2622.5099999999998,False
+15.0,Customer 15,South,2601.27,True
+70.0,Customer 70,South,2592.11,False
+7.0,Customer 7,North,2486.9,False
+66.0,Customer 66,East,2451.0699999999997,False
+77.0,Customer 77,South,2248.55,True

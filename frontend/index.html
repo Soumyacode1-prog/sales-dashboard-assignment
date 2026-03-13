@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    header {
+      background: #1a1d2e;
+      border-bottom: 1px solid #2d3148;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #a78bfa; }
+    header span { font-size: 0.85rem; color: #64748b; }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .card {
+      background: #1a1d2e;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card.wide { grid-column: 1 / -1; }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #a78bfa;
+      margin-bottom: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      color: #64748b;
+      font-size: 0.9rem;
+      gap: 10px;
+    }
+    .state.error { color: #f87171; }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid #3b3f5c;
+      border-top-color: #a78bfa;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .chart-wrap { position: relative; height: 260px; }
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    input[type="search"] {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      outline: none;
+      width: 220px;
+    }
+    input[type="search"]:focus { border-color: #a78bfa; }
+    select {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      margin-left: 6px;
+    }
+    select:focus { outline: none; border-color: #a78bfa; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      color: #94a3b8;
+      border-bottom: 1px solid #2d3148;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: #a78bfa; }
+    td { padding: 10px 12px; border-bottom: 1px solid #1e2235; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2235; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.churned { background: #3d1c1c; color: #f87171; }
+    .badge.active  { background: #1a3326; color: #34d399; }
+    .region-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 14px;
+    }
+    .region-card {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .region-card .label { font-size: 0.75rem; color: #64748b; margin-bottom: 6px; }
+    .region-card .value { font-size: 1.25rem; font-weight: 700; color: #e2e8f0; }
+    .region-card .sub   { font-size: 0.78rem; color: #94a3b8; margin-top: 4px; }
+    .region-name { font-size: 0.9rem; font-weight: 600; color: #a78bfa; margin-bottom: 10px; }
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; padding: 16px; }
+      .card.wide { grid-column: 1; }
+      .chart-wrap { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Sales Dashboard</h1>
+  <span id="last-updated"></span>
+</header>
+
+<main>
+  <!-- Revenue Trend -->
+  <div class="card wide" id="revenue-card">
+    <h2>📈 Monthly Revenue Trend</h2>
+    <div class="table-controls">
+      <div></div>
+      <div style="display:flex;gap:10px;align-items:center;font-size:0.82rem;color:#64748b">
+        <label>From
+          <select id="date-from">
+            <option value="">All</option>
+          </select>
+        </label>
+        <label>To
+          <select id="date-to">
+            <option value="">All</option>
+          </select>
+        </label>
+        <button onclick="applyDateFilter()" style="background:#a78bfa;color:#000;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600">Apply</button>
+        <button onclick="clearDateFilter()" style="background:#2d3148;color:#e2e8f0;border:none;border-radius:6px;padding:5px 12px;cursor:pointer">Clear</button>
+      </div>
+    </div>
+    <div id="revenue-state" class="state"><div class="spinner"></div> Loading…</div>
+    <div class="chart-wrap" style="display:none"><canvas id="revenueChart"></canvas></div>
+  </div>
+
+  <!-- Top Customers -->
+  <div class="card wide" id="customers-card">
+    <h2>🏆 Top 10 Customers</h2>
+    <div class="table-controls">
+      <input type="search" id="customer-search" placeholder="Search by name or region…" oninput="filterTable()">
+      <span id="customer-count" style="font-size:0.8rem;color:#64748b"></span>
+    </div>
+    <div id="customers-state" class="state"><div class="spinner"></div> Loading…</div>
+    <div class="table-wrap" id="customers-table" style="display:none"></div>
+  </div>
+
+  <!-- Category Breakdown -->
+  <div class="card">
+    <h2>🗂️ Category Breakdown</h2>
+    <div id="category-state" class="state"><div class="spinner"></div> Loading…</div>
+    <div class="chart-wrap" style="display:none"><canvas id="categoryChart"></canvas></div>
+  </div>
+
+  <!-- Region Summary -->
+  <div class="card">
+    <h2>🌍 Region Summary</h2>
+    <div id="region-state" class="state"><div class="spinner"></div> Loading…</div>
+    <div id="region-content" style="display:none"></div>
+  </div>
+</main>
+
+<script>
+const API = "http://localhost:8000";
+
+const fmt  = n => n == null ? "—" : "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtN = n => n == null ? "—" : Number(n).toLocaleString();
+
+function showError(stateId, msg) {
+  const el = document.getElementById(stateId);
+  el.className = "state error";
+  el.innerHTML = `⚠️ ${msg}`;
+}
+function hideState(stateId) {
+  document.getElementById(stateId).style.display = "none";
+}
+function showEl(el) { el.style.display = ""; }
+
+Chart.defaults.color = "#94a3b8";
+Chart.defaults.borderColor = "#2d3148";
+
+// ── Revenue Chart ─────────────────────────────────────────────────────────────
+let revenueRaw = [];
+let revenueChart;
+
+async function loadRevenue() {
+  try {
+    const res = await fetch(`${API}/api/revenue`);
+    if (!res.ok) throw new Error(await res.text());
+    revenueRaw = await res.json();
+
+    // Populate dropdowns with actual months from data
+    const months = revenueRaw.map(d => d.order_year_month).sort();
+    ['date-from', 'date-to'].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">All</option>';
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+    });
+
+    renderRevenueChart(revenueRaw);
+  } catch(e) {
+    showError("revenue-state", "Could not load revenue data. Is the backend running?");
+  }
+}
+
+function renderRevenueChart(data) {
+  hideState("revenue-state");
+  const wrap = document.querySelector("#revenue-card .chart-wrap");
+  showEl(wrap);
+
+  const labels = data.map(d => d.order_year_month);
+  const values = data.map(d => d.total_revenue);
+
+  if (revenueChart) revenueChart.destroy();
+  revenueChart = new Chart(document.getElementById("revenueChart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Revenue ($)",
+        data: values,
+        borderColor: "#a78bfa",
+        backgroundColor: "rgba(167,139,250,0.12)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: "#2d3148" } },
+        y: { grid: { color: "#2d3148" }, ticks: { callback: v => "$" + v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+function applyDateFilter() {
+  const from = document.getElementById("date-from").value;
+  const to   = document.getElementById("date-to").value;
+  let data = [...revenueRaw];
+  if (from) data = data.filter(d => d.order_year_month >= from);
+  if (to)   data = data.filter(d => d.order_year_month <= to);
+  renderRevenueChart(data);
+}
+
+function clearDateFilter() {
+  document.getElementById("date-from").value = "";
+  document.getElementById("date-to").value   = "";
+  renderRevenueChart(revenueRaw);
+}
+
+// ── Top Customers Table ───────────────────────────────────────────────────────
+let customersRaw = [];
+let sortCol = "total_spend", sortAsc = false;
+
+async function loadTopCustomers() {
+  try {
+    const res = await fetch(`${API}/api/top-customers`);
+    if (!res.ok) throw new Error(await res.text());
+    customersRaw = await res.json();
+    renderCustomersTable(customersRaw);
+  } catch(e) {
+    showError("customers-state", "Could not load customer data.");
+  }
+}
+
+function renderCustomersTable(data) {
+  hideState("customers-state");
+  const wrap = document.getElementById("customers-table");
+  showEl(wrap);
+  document.getElementById("customer-count").textContent = `${data.length} customers`;
+
+  const sorted = [...data].sort((a, b) => {
+    const va = a[sortCol], vb = b[sortCol];
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    return sortAsc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+  });
+
+  const cols = [
+    { key: "name",        label: "Name" },
+    { key: "region",      label: "Region" },
+    { key: "total_spend", label: "Total Spend" },
+    { key: "churned",     label: "Status" },
+  ];
+
+  wrap.innerHTML = `
+    <table id="cust-table">
+      <thead><tr>${cols.map(c => `
+        <th onclick="sortBy('${c.key}')">${c.label}
+          ${sortCol === c.key ? (sortAsc ? "▲" : "▼") : ""}
+        </th>`).join("")}
+      </tr></thead>
+      <tbody>${sorted.map(r => `<tr>
+        <td>${r.name ?? "—"}</td>
+        <td>${r.region ?? "—"}</td>
+        <td>${fmt(r.total_spend)}</td>
+        <td><span class="badge ${r.churned ? 'churned' : 'active'}">${r.churned ? 'Churned' : 'Active'}</span></td>
+      </tr>`).join("")}</tbody>
+    </table>`;
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else { sortCol = col; sortAsc = false; }
+  filterTable();
+}
+
+function filterTable() {
+  const q = document.getElementById("customer-search").value.toLowerCase();
+  const filtered = customersRaw.filter(r =>
+    (r.name   ?? "").toLowerCase().includes(q) ||
+    (r.region ?? "").toLowerCase().includes(q)
+  );
+  renderCustomersTable(filtered);
+}
+
+// ── Category Chart ────────────────────────────────────────────────────────────
+async function loadCategories() {
+  try {
+    const res  = await fetch(`${API}/api/categories`);
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    hideState("category-state");
+    const wrap = document.querySelector("#category-state + .chart-wrap") ||
+                 document.getElementById("category-state").nextElementSibling;
+    showEl(wrap);
+
+    const palette = ["#a78bfa", "#60a5fa", "#34d399", "#f59e0b", "#f87171"];
+    new Chart(document.getElementById("categoryChart"), {
+      type: "bar",
+      data: {
+        labels: data.map(d => d.category),
+        datasets: [{
+          label: "Total Revenue",
+          data: data.map(d => d.total_revenue),
+          backgroundColor: data.map((_, i) => palette[i % palette.length]),
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: "#2d3148" }, ticks: { callback: v => "$" + v.toLocaleString() } }
+        }
+      }
+    });
+  } catch(e) {
+    showError("category-state", "Could not load category data.");
+  }
+}
+
+// ── Region Cards ──────────────────────────────────────────────────────────────
+async function loadRegions() {
+  try {
+    const res  = await fetch(`${API}/api/regions`);
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    hideState("region-state");
+    const content = document.getElementById("region-content");
+    showEl(content);
+
+    content.innerHTML = `<div class="region-grid">${data.map(r => `
+      <div class="region-card">
+        <div class="region-name">${r.region ?? "Unknown"}</div>
+        <div class="label">Customers</div>
+        <div class="value">${fmtN(r.num_customers)}</div>
+        <div class="label" style="margin-top:10px">Orders</div>
+        <div class="value">${fmtN(r.num_orders)}</div>
+        <div class="sub">Revenue: ${fmt(r.total_revenue)}</div>
+        <div class="sub">Avg/Customer: ${fmt(r.avg_revenue_per_customer)}</div>
+      </div>`).join("")}
+    </div>`;
+  } catch(e) {
+    showError("region-state", "Could not load region data.");
+  }
+}
+
+// ── bootstrap ─────────────────────────────────────────────────────────────────
+document.getElementById("last-updated").textContent =
+  "Last updated: " + new Date().toLocaleTimeString();
+
+Promise.all([loadRevenue(), loadTopCustomers(), loadCategories(), loadRegions()]);
+</script>
+</body>
+</html>

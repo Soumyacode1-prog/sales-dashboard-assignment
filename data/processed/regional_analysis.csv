@@ -1,0 +1,6 @@
+region,num_customers,num_orders,total_revenue,avg_revenue_per_customer
+East,22,57,37194.13,1690.64
+North,22,58,34104.055,1550.18
+South,23,66,42565.51,1850.67
+Unknown,16,50,30539.035,1908.69
+West,13,37,24041.265,1849.33
